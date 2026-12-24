@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchline Geophys v1.0.0 — Geofísica Aplicada</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+  <script src="/static/vendor/echarts.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="menubar" id="appMenubar">
+      <div class="menubar-left">
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Archivo</button>
+          <div class="menu-dropdown">
+            <button type="button" data-preset="bogota_intercambiador">Nuevo · Bogotá Intercambiador (Perfil D)</button>
+            <button type="button" data-preset="corredor_cordillera">Nuevo · Corredor Cordillera (Rippability / Perfil C)</button>
+            <button type="button" data-preset="acuifero_aluvial">Nuevo · Acuífero Aluvial (SEV 4 capas)</button>
+            <div class="menu-divider"></div>
+            <button type="button" id="mnSave"><span>Guardar y Recalcular</span><span class="m-kbd">Ctrl+S</span></button>
+            <button type="button" id="mnImportGlogs">Importar Sondeos (.GLOGS)…</button>
+            <div class="menu-divider"></div>
+            <button type="button" data-export="pdf"><span>Exportar Informe PDF</span><span class="m-kbd">Ctrl+P</span></button>
+            <button type="button" data-export="xlsx">Exportar Libro Excel (5 hojas)</button>
+            <button type="button" data-export="dxf">Exportar Sección AutoCAD (.DXF)</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Ensayos</button>
+          <div class="menu-dropdown">
+            <button type="button" data-goto="t1"><span>1. Sondeo Eléctrico Vertical (SEV 1D)</span><span class="m-kbd">Alt+1</span></button>
+            <button type="button" data-goto="t2"><span>2. Tomografía Eléctrica (ERT 2D)</span><span class="m-kbd">Alt+2</span></button>
+            <button type="button" data-goto="t3"><span>3. Refracción Sísmica (GRM)</span><span class="m-kbd">Alt+3</span></button>
+            <button type="button" data-goto="t4"><span>4. MASW / Perfil Vs30 (NSR-10)</span><span class="m-kbd">Alt+4</span></button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Inversión</button>
+          <div class="menu-dropdown">
+            <button type="button" id="mnRunAll"><span>Ejecutar Todas las Inversiones</span><span class="m-kbd">F5</span></button>
+            <div class="menu-divider"></div>
+            <button type="button" id="mnQaBench">Verificar Benchmarks QA (ASTM / NSR-10)</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Entregables</button>
+          <div class="menu-dropdown">
+            <button type="button" data-goto="t5"><span>Integración Sondeos (.GLOGS) y CAD</span><span class="m-kbd">Alt+5</span></button>
+            <button type="button" data-goto="t6"><span>Plantillas, Logos y Vista Previa PDF</span><span class="m-kbd">Alt+6</span></button>
+            <div class="menu-divider"></div>
+            <button type="button" data-export="pdf-informe">PDF · Informe Geofísico Integral</button>
+            <button type="button" data-export="pdf-vs30">PDF · Certificado Oficial Vs30 NSR-10</button>
+            <button type="button" data-export="pdf-resumen">PDF · Resumen Ejecutivo (1 pág.)</button>
+            <button type="button" data-export="lisp">Rutina AutoLISP (GEOPHYSDRAW.lsp)</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Ver</button>
+          <div class="menu-dropdown">
+            <button type="button" id="mnTheme">Alternar Tema Claro / Oscuro</button>
+            <button type="button" id="mnRefreshPreview">Actualizar Vista Previa PDF</button>
+          </div>
+        </div>
+        <div class="menu-item">
+          <button type="button" class="menu-trigger">Ayuda</button>
+          <div class="menu-dropdown">
+            <button type="button" data-help="workflow"><span>Flujo de Trabajo Paso a Paso</span><span class="m-kbd">F1</span></button>
+            <button type="button" data-help="methods">Fundamento Físico (SEV · ERT · GRM · MASW)</button>
+            <button type="button" data-help="sim">Simulador Interactivo de Refracción Sísmica</button>
+            <button type="button" data-help="qa">Verificación QA (ASTM / NSR-10)</button>
+            <button type="button" data-help="shortcuts">Atajos de Teclado</button>
+            <button type="button" data-help="about">Acerca de Benchline Geophys v1.0.0</button>
+          </div>
+        </div>
+      </div>
+      <div class="menubar-right">
+        <span>Ctrl+S Guardar · F5 Invertir · Ctrl+P PDF · F1 Ayuda</span>
+      </div>
+    </div>
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="brand-block">
+          <img src="/static/assets/geophys_mark.svg" alt="Geophys" class="brand-mark" />
+          <span class="brand-title">Geophys</span>
+          <span class="ver-badge">v1.0.0</span>
+        </div>
+        <select id="campaignSelect" class="sel-campaign" aria-label="Campaña geofísica activa"></select>
+        <select id="presetSelect" class="sel-preset" aria-label="Cargar caso de referencia">
+          <option value="">+ Caso Referencia…</option>
+          <option value="bogota_intercambiador">Bogotá · Intercambiador (Perfil D)</option>
+          <option value="corredor_cordillera">Cordillera · Talud Roca (Perfil C)</option>
+          <option value="acuifero_aluvial">Valle · Acuífero Aluvial (SEV 4 capas)</option>
+        </select>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="btn btn-primary" id="btnCalcAll">▶ Invertir Todo (F5)</button>
+        <button type="button" class="btn btn-accent" id="btnTopPdf">Informe PDF</button>
+        <button type="button" class="btn" id="btnTopVs30">Ficha Vs30</button>
+        <button type="button" class="btn" id="btnTopXlsx">Excel</button>
+        <button type="button" class="btn" id="btnTopHelp">? Ayuda</button>
+        <button type="button" class="btn btn-xs" id="btnTheme">Tema</button>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="mainNavTabs">
+      <button type="button" class="tab-btn active" data-tab="t1">1. SEV 1D (Eléctrico)</button>
+      <button type="button" class="tab-btn" data-tab="t2">2. Tomografía ERT 2D</button>
+      <button type="button" class="tab-btn" data-tab="t3">3. Refracción Sísmica (GRM)</button>
+      <button type="button" class="tab-btn" data-tab="t4">4. MASW / Vs30 (NSR-10)</button>
+      <button type="button" class="tab-btn" data-tab="t5">5. Integración .GLOGS y CAD</button>
+      <button type="button" class="tab-btn" data-tab="t6">6. Plantillas, Vista Previa y Exportación</button>
+    </nav>
+  </header>
+
+  <main class="main-wrap">
+    <!-- KPI RIBBON -->
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-k">PERFIL SÍSMICO NSR-10 A.2.4</div>
+        <div class="kpi-v accent" id="kpiNsr">—</div>
+        <div class="kpi-s" id="kpiNsrSub">Fa / Fv · T0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-k">VELOCIDAD PONDERADA Vs30</div>
+        <div class="kpi-v" id="kpiVs30">—</div>
+        <div class="kpi-s" id="kpiVs30Sub">Media armónica 30 m</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-k">SEV 1D · AJUSTE Y DAR ZARROUK</div>
+        <div class="kpi-v" id="kpiSev">—</div>
+        <div class="kpi-s" id="kpiSevSub">Tipo curva · S / T</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-k">TOMOGRAFÍA ERT 2D</div>
+        <div class="kpi-v" id="kpiErt">—</div>
+        <div class="kpi-s" id="kpiErtSub">RMS · DOI máx.</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-k">REFRACCIÓN SÍSMICA (Vp máx)</div>
+        <div class="kpi-v" id="kpiRef">—</div>
+        <div class="kpi-s" id="kpiRefSub">Excavabilidad CAT</div>
+      </div>
+    </div>
+
+    <!-- TAB 1: SEV 1D -->
+    <section id="t1" class="tab-panel active">
+      <div class="grid-2-asym">
+        <div class="card">
+          <div class="card-head">
+            <h3>Datos de Campo SEV (ASTM G57 / D6431)</h3>
+            <button type="button" class="btn btn-xs" id="btnAddSevRow">+ Lectura</button>
+          </div>
+          <div class="form-row-2">
+            <label>Arreglo
+              <select id="sevArray">
+                <option value="schlumberger">Schlumberger (AB/2)</option>
+                <option value="wenner">Wenner (espaciamiento a)</option>
+              </select>
+            </label>
+            <label>Inversión (ZondIP1D)
+              <select id="sevInvMode">
+                <option value="block">Bloques N-Capas (LM)</option>
+                <option value="smooth">Suave Occam 1D (10 capas)</option>
+              </select>
+            </label>
+            <label>Capas modelo 1D
+              <input type="number" id="sevLayers" min="2" max="6" value="3" />
+            </label>
+            <label>Buffer de Modelos (M1–M5)
+              <button type="button" class="btn btn-xs" id="btnSnapModel" style="margin-top:2px;">+ Guardar en Buffer</button>
+            </label>
+          </div>
+          <div id="modelBufferBar" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;"></div>
+          <div class="table-scroll">
+            <table class="data-tbl">
+              <thead><tr><th>AB/2 o a (m)</th><th>ρa campo (Ω·m)</th><th>ρa calc.</th><th>Err %</th><th></th></tr></thead>
+              <tbody id="sevTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="stack-col">
+          <div class="card">
+            <div class="card-head"><h3>Curva Bilogarítmica SEV y Ajuste 1D (O'Neill 1975)</h3><span class="chip" id="sevRmsChip">RMS —</span></div>
+            <div id="chartSev" class="chart-box-md"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Modelo Geoeléctrico Invertido y Parámetros Dar Zarrouk</h3></div>
+            <table class="res-tbl">
+              <thead><tr><th>Capa</th><th>Prof. (m)</th><th>Esp. (m)</th><th>ρ (Ω·m)</th><th>S (S)</th><th>T (Ω·m²)</th><th>Litología Estimada</th></tr></thead>
+              <tbody id="sevModelTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: ERT 2D -->
+    <section id="t2" class="tab-panel">
+      <div class="grid-ert">
+        <div class="card">
+          <div class="card-head"><h3>Parámetros Inversión ERT 2D</h3></div>
+          <div class="form-stack">
+            <label>Arreglo (ZondRes2D)
+              <select id="ertArray">
+                <option value="wenner">Wenner-Alpha</option>
+                <option value="schlumberger">Wenner-Schlumberger</option>
+                <option value="dipole">Dipolo-Dipolo</option>
+              </select>
+            </label>
+            <label>Regularización Inversión
+              <select id="ertInvMode">
+                <option value="smooth_l2">Suave Occam (L2)</option>
+                <option value="robust_l1">Robusta / Bloques (L1 IRLS)</option>
+              </select>
+            </label>
+            <label>Paleta de Colores (Zond)
+              <select id="ertColormap">
+                <option value="zond_jet">Zond Clásico (Jet)</option>
+                <option value="turbo">Turbo Geofísico</option>
+                <option value="viridis">Viridis Perceptual</option>
+              </select>
+            </label>
+            <label>Espaciamiento electrodos a (m)<input type="number" step="0.5" id="ertSpacing" value="5.0" /></label>
+            <label>Factor suavizado λ<input type="number" step="0.02" min="0.02" max="2.0" id="ertLambda" value="0.16" /></label>
+            <button type="button" class="btn btn-primary" id="btnInvertErt">Invertir Sección ERT 2D</button>
+          </div>
+          <div class="sub-box">
+            <h4>Convergencia RMS (Iteraciones)</h4>
+            <div id="chartErtConv" style="width:100%;height:125px;"></div>
+          </div>
+          <div class="sub-box">
+            <h4>Anomalías Detectadas</h4>
+            <div id="ertAnomaliesBox" class="small-list"></div>
+          </div>
+        </div>
+        <div class="stack-col">
+          <div class="card">
+            <div class="card-head">
+              <h3>Seudosección Observada vs. Calculada (ZondRes2D QC)</h3>
+              <span class="chip" id="ertPseudoChip">Puntos —</span>
+            </div>
+            <div id="chartErtPseudo" class="chart-box-sm"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h3>Modelo Invertido de Resistividad 2D (log10 Ω·m) + Sondeos .GLOGS</h3>
+              <span class="chip" id="ertRmsChip">RMS —</span>
+            </div>
+            <div id="chartErt" class="chart-box-md"></div>
+            <p class="hint-line">Flujo ZondRes2D: seudosección observada/calculada arriba, modelo invertido 2D abajo con horizonte resistivo (&gt;220 Ω·m) y superposición de sondeos .GLOGS.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REFRACCIÓN SÍSMICA -->
+    <section id="t3" class="tab-panel">
+      <div class="grid-2-asym">
+        <div class="card">
+          <div class="card-head">
+            <h3>Tiempos de Primer Arribo (ASTM D5777)</h3>
+            <button type="button" class="btn btn-xs" id="btnAddGeoRow">+ Geófono</button>
+          </div>
+          <div class="form-row-2">
+            <label>Capas sísmicas<input type="number" id="refLayers" min="2" max="3" value="3" /></label>
+            <label>Relación Poisson ν<input type="number" step="0.02" id="refNu" value="0.32" /></label>
+          </div>
+          <div class="table-scroll">
+            <table class="data-tbl">
+              <thead><tr><th>x (m)</th><th>Cota (m)</th><th>t Dir (ms)</th><th>t Rev (ms)</th><th></th></tr></thead>
+              <tbody id="refTbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="stack-col">
+          <div class="grid-2-eq">
+            <div class="card">
+              <div class="card-head"><h3>Dromocronas Directo / Reverso</h3></div>
+              <div id="chartDromo" class="chart-box-sm"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Perfil 2D GRM / Plus-Minus</h3></div>
+              <div id="chartGrm" class="chart-box-sm"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Velocidades Vp, Módulo Dinámico Ed y Excavabilidad Caterpillar</h3></div>
+            <table class="res-tbl">
+              <thead><tr><th>Capa</th><th>Vp (m/s)</th><th>Prof. (m)</th><th>Ed (MPa)</th><th>Tractor CAT</th><th>Excavabilidad / Meteorización</th></tr></thead>
+              <tbody id="refModelTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MASW Vs30 -->
+    <section id="t4" class="tab-panel">
+      <div class="grid-2-asym">
+        <div class="card">
+          <div class="card-head">
+            <h3>Perfil Vs(z) y Parámetros Sísmicos NSR-10</h3>
+            <button type="button" class="btn btn-xs" id="btnAddMaswRow">+ Capa</button>
+          </div>
+          <div class="form-row-2">
+            <label>Aceleración Aa (g)<input type="number" step="0.01" id="maswAa" value="0.15" /></label>
+            <label>Aceleración Av (g)<input type="number" step="0.01" id="maswAv" value="0.20" /></label>
+          </div>
+          <div class="table-scroll">
+            <table class="data-tbl">
+              <thead><tr><th>Capa</th><th>Espesor (m)</th><th>Vs (m/s)</th><th>Gmax (MPa)</th><th></th></tr></thead>
+              <tbody id="maswLayerTbody"></tbody>
+            </table>
+          </div>
+          <div class="sub-box">
+            <h4>Evaluación Normativa NSR-10 A.2.4 / ASCE 7-22</h4>
+            <div id="maswNormBox" class="norm-summary"></div>
+          </div>
+        </div>
+        <div class="stack-col">
+          <div class="grid-2-eq">
+            <div class="card">
+              <div class="card-head"><h3>Curva de Dispersión Rayleigh Vr(f)</h3></div>
+              <div id="chartDisp" class="chart-box-md"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Perfil Escalonado Vs(z) y Vs30</h3></div>
+              <div id="chartVs" class="chart-box-md"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: INTEGRACIÓN GLOGS & CAD -->
+    <section id="t5" class="tab-panel">
+      <div class="grid-2-eq">
+        <div class="card">
+          <div class="card-head">
+            <h3>Sondeos Superpuestos desde Benchline Logs (.GLOGS)</h3>
+            <label class="btn btn-primary btn-xs" style="cursor:pointer;">Importar .GLOGS<input type="file" id="glogsFileInput" accept=".glogs,.json" hidden /></label>
+          </div>
+          <p class="hint-line">Correlaciona directamente tus perfiles ERT 2D y secciones sísmicas con sondeos reales exportados desde Benchline Logs.</p>
+          <table class="res-tbl">
+            <thead><tr><th>Sondeo</th><th>Abscisa x (m)</th><th>Prof. (m)</th><th>N.F. (m)</th><th>Horizontes</th></tr></thead>
+            <tbody id="bhTbody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Puente AutoCAD / Civil 3D (DXF &amp; AutoLISP)</h3></div>
+          <p class="hint-line">Genera planos editables por capas estándar (<code>GEOP-TERRENO</code>, <code>GEOP-REFRACTOR-1</code>, <code>GEOP-REFRACTOR-2</code>, <code>GEOP-ERT-BASAMENTO</code>, <code>GEOP-SONDEOS</code>).</p>
+          <div class="btn-row-wrap">
+            <button type="button" class="btn btn-primary" data-export="dxf">Descargar Plano AutoCAD (.DXF)</button>
+            <button type="button" class="btn btn-accent" data-export="lisp">Descargar Rutina AutoLISP (GEOPHYSDRAW.lsp)</button>
+            <button type="button" class="btn" data-export="xlsx">Descargar Libro Excel (5 hojas formuladas)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: PLANTILLAS, VISTA PREVIA Y EXPORTACIÓN -->
+    <section id="t6" class="tab-panel">
+      <div class="tpl-grid">
+        <button type="button" class="tpl-card active" data-tpl="informe_geofisico">
+          <div class="tpl-tag">CARTA · 2 PÁGINAS · 240 DPI</div>
+          <h4>Informe Geofísico Integral</h4>
+          <p>SEV 1D + Dar Zarrouk, Tomografía ERT 2D con sondeos, Refracción Sísmica GRM, MASW Vs30 y cuadro de firmas.</p>
+        </button>
+        <button type="button" class="tpl-card" data-tpl="ficha_vs30_nsr10">
+          <div class="tpl-tag">CARTA · 1 PÁGINA · NSR-10 A.2.4</div>
+          <h4>Certificado Oficial Vs30 NSR-10</h4>
+          <p>Ficha certificable con perfil sísmico A–E, factores Fa/Fv, periodo T0, curva de dispersión y tabla armónica.</p>
+        </button>
+        <button type="button" class="tpl-card" data-tpl="resumen_ejecutivo">
+          <div class="tpl-tag">CARTA · 1 PÁGINA · EJECUTIVO</div>
+          <h4>Resumen Ejecutivo de Campaña</h4>
+          <p>Síntesis compacta SEV + ERT + clasificación sísmica Vs30 en una sola página lista para anexar.</p>
+        </button>
+      </div>
+
+      <div class="preview-split">
+        <div class="card">
+          <div class="card-head">
+            <h3>Membrete, Equipos, Logos y Firmas</h3>
+            <button type="button" class="btn btn-primary btn-xs" id="btnSaveCfg">Guardar y Previsualizar</button>
+          </div>
+          <div class="form-row-2">
+            <label>Código Proyecto<input type="text" id="cfgCode" /></label>
+            <label>Revisión<input type="text" id="cfgRev" /></label>
+            <label>Empresa Consultora<input type="text" id="cfgCompany" /></label>
+            <label>Cliente<input type="text" id="cfgClient" /></label>
+            <label>Geofísico / Elaboró<input type="text" id="cfgGeophys" /></label>
+            <label>Revisó<input type="text" id="cfgReviewer" /></label>
+            <label>Aprobó<input type="text" id="cfgApprover" /></label>
+            <label>Contrato<input type="text" id="cfgContract" /></label>
+          </div>
+          <div class="form-stack" style="margin-top:8px;">
+            <label>Equipo Eléctrico (SEV / ERT)<input type="text" id="cfgEqErt" /></label>
+            <label>Equipo Sísmico (Refracción / MASW)<input type="text" id="cfgEqSeis" /></label>
+            <label>Observaciones técnicas<textarea id="cfgNotes" rows="2"></textarea></label>
+          </div>
+          <div class="upload-row">
+            <label class="btn btn-xs">Logo Empresa PNG<input type="file" id="upLogoCompany" accept="image/*" hidden /></label>
+            <label class="btn btn-xs">Logo Cliente PNG<input type="file" id="upLogoClient" accept="image/*" hidden /></label>
+            <label class="btn btn-xs">Firma Elaboró<input type="file" id="upSigOp" accept="image/*" hidden /></label>
+            <label class="btn btn-xs">Firma Revisó<input type="file" id="upSigRev" accept="image/*" hidden /></label>
+            <label class="btn btn-xs">Firma Aprobó<input type="file" id="upSigApp" accept="image/*" hidden /></label>
+          </div>
+          <div class="btn-row-wrap" style="margin-top:12px;">
+            <button type="button" class="btn btn-primary" data-export="pdf">Descargar PDF Activo</button>
+            <button type="button" class="btn" data-export="xlsx">Exportar Excel (.xlsx)</button>
+            <button type="button" class="btn" data-export="dxf">Exportar AutoCAD (.DXF)</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>Vista Previa PDF en Vivo</h3>
+            <button type="button" class="btn btn-xs" id="btnReloadPdf">Actualizar Vista</button>
+          </div>
+          <iframe id="pdfPreviewFrame" class="pdf-frame" title="Vista previa del informe PDF Geophys"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusLeft">Listo</span>
+    <span id="statusRight">Benchline Geophys v1.0.0 · Licencia MIT · Procesamiento local offline</span>
+  </footer>
+
+  <!-- MODAL AYUDA / QA / SIMULADOR -->
+  <div class="modal-backdrop" id="helpModal" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Centro Técnico y Validación QA · Benchline Geophys v1.0.0</h3>
+        <button type="button" class="btn btn-xs" id="btnCloseHelp">Cerrar (Esc)</button>
+      </div>
+      <div class="modal-body-grid">
+        <div class="help-nav">
+          <button type="button" class="help-nav-btn active" data-help-tab="workflow">Flujo de Trabajo</button>
+          <button type="button" class="help-nav-btn" data-help-tab="methods">Formulación Física</button>
+          <button type="button" class="help-nav-btn" data-help-tab="sim">Simulador Sísmico</button>
+          <button type="button" class="help-nav-btn" data-help-tab="qa">Benchmarks QA</button>
+          <button type="button" class="help-nav-btn" data-help-tab="shortcuts">Atajos Teclado</button>
+          <button type="button" class="help-nav-btn" data-help-tab="about">Acerca de</button>
+        </div>
+        <div class="help-content" id="helpContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="hiddenGlogsInput" accept=".glogs,.json" hidden />
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/help.js"></script>
+</body>
+</html>

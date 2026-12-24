@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geophys-studio"
+version = "1.0.0"
+description = "Geophys: Software de escritorio de código abierto para geofísica aplicada — Sondeos Eléctricos Verticales (SEV 1D), Tomografía de Resistividad (ERT 2D), Refracción Sísmica (GRM) y Perfiles MASW Vs30 (NSR-10 A.2.4)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    {name = "pperillav", email = "pperillav@unal.edu.co"}
+]
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.7.0",
+    "numpy>=1.26.0",
+    "scipy>=1.11.0",
+    "openpyxl>=3.1.2",
+    "fpdf2>=2.8.0",
+    "matplotlib>=3.8.0",
+    "pillow>=10.0.0",
+    "pywebview>=5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "httpx>=0.27.0",
+    "pypdf>=4.0.0",
+]
+build = [
+    "pyinstaller>=6.0.0",
+]
+
+[project.scripts]
+geophys-app = "geophys.launcher:main"
+
+[tool.setuptools.packages.find]
+include = ["geophys*"]
+
+[tool.setuptools.package-data]
+geophys = [
+    "static/*",
+    "static/assets/*",
+    "static/css/*",
+    "static/js/*",
+    "static/vendor/*",
+]

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <line x1="3" y1="8.5" x2="29" y2="8.5" stroke="#141413" stroke-width="2.1" stroke-linecap="square"/>
+  <path d="M5 8.5 L11 19.5 L21 19.5 L27 8.5" stroke="#6D28D9" stroke-width="2.1" stroke-linejoin="miter"/>
+  <line x1="3" y1="19.5" x2="29" y2="19.5" stroke="#141413" stroke-width="1.6" stroke-dasharray="3 2.5"/>
+  <path d="M5 25.5 C9 23.2 12 27.8 16 25.5 C20 23.2 23 27.8 27 25.5" stroke="#0F766E" stroke-width="2.1" stroke-linecap="square"/>
+</svg>
